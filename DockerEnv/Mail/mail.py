@@ -6,7 +6,7 @@ import ssl
 from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
-from Security.Mail import sender, smtpserver, smtpusername, smtppassword
+from Security.Mail import sender, smtpserver, smtpusername, smtppassword, smtpport
 
 ########################################
 # declaration of default mail settings #
@@ -15,7 +15,8 @@ from Security.Mail import sender, smtpserver, smtpusername, smtppassword
 #
 # Provide the following values
 # sender = <Email Adresse Sender>
-# smtpserver = <FQDN des SMTP Servers>:<Port>
+# smtpserver = <FQDN des SMTP Servers>
+# smtpport = <SMTP Port> z.B.: 25, 465, 578
 # smtpusername = <Username für SMTP Authentication>
 # smtppassword = <Passwort für SMTP Authentication>
 
@@ -33,6 +34,7 @@ def sendmail(
     smtpserver=smtpserver,
     smtpusername=smtpusername,
     smtppassword=smtppassword,
+    smtpport=smtpport,
     usetls=True,
     usessl=False,
     multipart="alternative",
@@ -60,13 +62,18 @@ def sendmail(
     # open SMTP connection
     if usessl:
         context = ssl.create_default_context()
-        server = smtplib.SMTP_SSL(smtpserver, context=context)
+        context.set_ciphers("DEFAULT:!TLSv1.2")
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
+        server = smtplib.SMTP_SSL(smtpserver, smtpport, context=context)
     else:
         # context = ssl.SSLContext(ssl.PROTOCOL_TLS)
-        server = smtplib.SMTP_SSL(smtpserver)
+        server = smtplib.SMTP_SSL(smtpserver, smtpport)
 
     # start TLS encryption
     if usetls:
+        context = ssl.create_default_context()
+        server = smtplib.SMTP_SSL(smtpserver, smtpport, context=context)
         server.starttls()
 
     # login with specified account
